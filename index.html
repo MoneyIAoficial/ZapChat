@@ -4,6 +4,9 @@
 <meta charset="UTF-8">
 <title>ZapChat</title>
 
+<!-- 🔥 RESPONSIVO -->
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
 <style>
 * { box-sizing:border-box; font-family:'Segoe UI'; }
 body { margin:0; background:#0f172a; color:white; }
@@ -15,39 +18,31 @@ display:flex;
 justify-content:center;
 align-items:center;
 flex-direction:column;
+padding:15px;
 background: radial-gradient(circle, #1e3a8a, #020617);
 }
 
-/* LOGO */
-.logo {
-display:flex;
-align-items:center;
-gap:10px;
-margin-bottom:20px;
-}
+.logo { display:flex; align-items:center; gap:10px; margin-bottom:20px; }
 
 .logo-icon {
-width:50px;
-height:50px;
+width:50px; height:50px;
 background:linear-gradient(135deg,#22c55e,#06b6d4);
 border-radius:12px;
-display:flex;
-align-items:center;
-justify-content:center;
+display:flex; align-items:center; justify-content:center;
 font-size:26px;
 }
 
 .logo-text {
-font-size:28px;
+font-size:24px;
 font-weight:bold;
 background: linear-gradient(to right,#38bdf8,#22c55e);
 -webkit-background-clip:text;
 -webkit-text-fill-color:transparent;
 }
 
-/* LOGIN BOX */
 .login-box {
-width:320px;
+width:100%;
+max-width:350px;
 padding:20px;
 background:#1e293b;
 border-radius:10px;
@@ -55,77 +50,125 @@ border-radius:10px;
 
 .login-box input {
 width:100%;
-padding:8px;
-margin:5px 0;
+padding:12px;
+margin:6px 0;
+font-size:16px;
 background:#020617;
 color:white;
 border:none;
+border-radius:6px;
 }
 
 .login-box button {
 width:100%;
-padding:8px;
-margin-top:5px;
+padding:12px;
+font-size:16px;
+margin-top:6px;
 background:#38bdf8;
 border:none;
+border-radius:6px;
 }
 
-/* SIDEBAR */
+/* SIDEBAR MOBILE */
 #sidebar {
-position:fixed; left:0; top:0; width:260px; height:100%;
-background:#020617; padding:10px; display:none; overflow:auto;
+position:fixed;
+left:0; top:0;
+width:100%;
+height:100%;
+background:#020617;
+padding:10px;
+display:none;
+overflow:auto;
+z-index:10;
 }
 
 .section { font-size:12px; color:#94a3b8; margin-top:10px; }
 
-.user { display:flex; align-items:center; padding:6px; gap:8px; cursor:pointer; }
+.user { display:flex; align-items:center; padding:10px; gap:10px; cursor:pointer; }
 .user:hover { background:#1e293b; }
 
 .avatar {
-width:35px; height:35px; background:#334155;
+width:40px; height:40px;
+background:#334155;
 display:flex; align-items:center; justify-content:center;
-border-radius:5px;
+border-radius:8px;
+font-size:18px;
 }
 
-.user-name { font-size:13px; font-weight:bold; }
-.user-sub { font-size:11px; color:#94a3b8; }
+.user-name { font-size:14px; font-weight:bold; }
+.user-sub { font-size:12px; color:#94a3b8; }
 
 .status { width:10px; height:10px; border-radius:50%; }
 
-/* CHAT */
+/* CHAT FULLSCREEN */
 .chat-window {
-position:fixed; bottom:0; width:280px; height:360px;
-background:#020617; border:1px solid #1e293b;
-display:flex; flex-direction:column;
+position:fixed;
+top:0;
+left:0;
+width:100%;
+height:100%;
+background:#020617;
+display:flex;
+flex-direction:column;
+z-index:20;
 }
 
 .chat-header {
-padding:8px; background:#1e293b;
-display:flex; justify-content:space-between;
+padding:12px;
+font-size:16px;
+background:#1e293b;
+display:flex;
+justify-content:space-between;
 }
 
-.chat-messages { flex:1; overflow:auto; padding:8px; }
+.chat-messages {
+flex:1;
+overflow:auto;
+padding:10px;
+}
 
-.msg { padding:6px; margin:4px; border-radius:8px; max-width:70%; }
+/* MENSAGENS */
+.msg {
+padding:10px;
+margin:5px;
+border-radius:10px;
+max-width:75%;
+font-size:15px;
+}
+
 .me { background:#38bdf8; color:black; margin-left:auto; }
 .other { background:#1e293b; }
 
+/* INPUT */
 .chat-input {
-display:flex; padding:5px; gap:5px; background:#1e293b;
+display:flex;
+padding:8px;
+gap:5px;
+background:#1e293b;
 }
 
 .chat-input input {
-flex:1; background:#020617; color:white; border:none; padding:5px;
+flex:1;
+padding:10px;
+font-size:16px;
+background:#020617;
+color:white;
+border:none;
+border-radius:6px;
 }
 
 .chat-input button {
-background:#38bdf8; border:none; padding:5px;
+padding:10px;
+font-size:16px;
+background:#38bdf8;
+border:none;
+border-radius:6px;
 }
 
-/* emoji */
+/* EMOJI */
 .emoji-box {
 position:absolute;
-bottom:50px;
+bottom:60px;
 background:#1e293b;
 padding:10px;
 display:none;
@@ -134,10 +177,11 @@ flex-wrap:wrap;
 
 .emoji-box span {
 cursor:pointer;
-margin:3px;
+margin:5px;
+font-size:20px;
 }
 
-/* alerta */
+/* ALERTA */
 .alerta {
 animation: glow 1s infinite;
 }
@@ -189,7 +233,7 @@ import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, on
 import { getFirestore, collection, addDoc, doc, setDoc, onSnapshot, getDocs, deleteDoc, query, orderBy, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { getDatabase, ref, set, onValue, onDisconnect } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
-/* CONFIG ORIGINAL (MANTIDO) */
+/* CONFIG ORIGINAL */
 const firebaseConfig = {
   apiKey: "AIzaSyBwMbsgqC7K8JGz4mf7f2EpwnTiwxTJY9o",
   authDomain: "msn2026-347c7.firebaseapp.com",
@@ -238,7 +282,6 @@ currentUser=user;
 document.getElementById("login").style.display="none";
 document.getElementById("sidebar").style.display="block";
 
-/* ONLINE REAL */
 const statusRef = ref(rtdb,'status/'+user.uid);
 set(statusRef,{online:true});
 onDisconnect(statusRef).set({online:false});
@@ -248,10 +291,10 @@ listenMessages();
 }
 });
 
-/* RESTO DO CÓDIGO IGUAL (SEM ALTERAÇÃO) */
-
+/* USERS */
 function listenUsers(){
 onSnapshot(collection(db,"users"), snap=>{
+
 const onlineDiv = document.getElementById("online");
 const offlineDiv = document.getElementById("offline");
 
@@ -291,21 +334,22 @@ div.innerHTML=`
 
 div.onclick=()=>openChat(id,data.email);
 
-if(online){ onlineDiv.appendChild(div); }
-else{ offlineDiv.appendChild(div); }
-
+if(online){
+onlineDiv.appendChild(div);
+}else{
+offlineDiv.appendChild(div);
+}
 });
 });
 });
 }
 
-/* restante igual */
+/* CHAT */
 function openChat(uid,nome){
 if(openChats[uid]) return;
 
 let chat=document.createElement("div");
 chat.className="chat-window";
-chat.style.left=(270+Object.keys(openChats).length*290)+"px";
 
 chat.innerHTML=`
 <div class="chat-header">
@@ -359,6 +403,7 @@ box.appendChild(div);
 });
 }
 
+/* RECEBER */
 function listenMessages(){
 const q = query(collection(db,"messages"), orderBy("time"));
 
@@ -368,11 +413,22 @@ let m=change.doc.data();
 
 if(change.type==="added" && m.to===currentUser.uid){
 openChat(m.from,usersCache[m.from]?.email);
+
+if(somLiberado){
+let som=document.getElementById("som");
+som.currentTime=0;
+som.play();
+}
+
+if(openChats[m.from]){
+openChats[m.from].querySelector(".chat-header").classList.add("alerta");
+}
 }
 });
 });
 }
 
+/* ENVIAR */
 window.sendMessage = async (uid)=>{
 let input=document.getElementById("input-"+uid);
 if(!input.value) return;
@@ -387,6 +443,21 @@ time: serverTimestamp()
 input.value="";
 };
 
+/* EXCLUIR */
+window.deleteChat = async (uid)=>{
+if(!confirm("Apagar conversa?")) return;
+
+const snap = await getDocs(collection(db,"messages"));
+
+snap.forEach(async d=>{
+let m=d.data();
+if((m.from===currentUser.uid&&m.to===uid)||(m.from===uid&&m.to===currentUser.uid)){
+await deleteDoc(doc(db,"messages",d.id));
+}
+});
+};
+
+/* EMOJI */
 window.toggleEmoji = uid=>{
 let box=document.getElementById("emoji-"+uid);
 box.style.display=box.style.display==="flex"?"none":"flex";
