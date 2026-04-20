@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<title>ZapChat</title>
+
+<style>
+* { box-sizing:border-box; font-family:'Segoe UI'; }
+body { margin:0; background:#0f172a; color:white; }
+
+/* LOGIN */
+#login {
+height:100vh;
+display:flex;
+justify-content:center;
+align-items:center;
+flex-direction:column;
+background: radial-gradient(circle, #1e3a8a, #020617);
+}
+
+/* LOGO */
+.logo {
+display:flex;
+align-items:center;
+gap:10px;
+margin-bottom:20px;
+}
+
+.logo-icon {
+width:50px;
+height:50px;
+background:linear-gradient(135deg,#22c55e,#06b6d4);
+border-radius:12px;
+display:flex;
+align-items:center;
+justify-content:center;
+font-size:26px;
+}
+
+.logo-text {
+font-size:28px;
+font-weight:bold;
+background: linear-gradient(to right,#38bdf8,#22c55e);
+-webkit-background-clip:text;
+-webkit-text-fill-color:transparent;
+}
+
+/* LOGIN BOX */
+.login-box {
+width:320px;
+padding:20px;
+background:#1e293b;
+border-radius:10px;
+}
+
+.login-box input {
+width:100%;
+padding:8px;
+margin:5px 0;
+background:#020617;
+color:white;
+border:none;
+}
+
+.login-box button {
+width:100%;
+padding:8px;
+margin-top:5px;
+background:#38bdf8;
+border:none;
+}
+
+/* SIDEBAR */
+#sidebar {
+position:fixed; left:0; top:0; width:260px; height:100%;
+background:#020617; padding:10px; display:none; overflow:auto;
+}
+
+.section { font-size:12px; color:#94a3b8; margin-top:10px; }
+
+.user { display:flex; align-items:center; padding:6px; gap:8px; cursor:pointer; }
+.user:hover { background:#1e293b; }
+
+.avatar {
+width:35px; height:35px; background:#334155;
+display:flex; align-items:center; justify-content:center;
+border-radius:5px;
+}
+
+.user-name { font-size:13px; font-weight:bold; }
+.user-sub { font-size:11px; color:#94a3b8; }
+
+.status { width:10px; height:10px; border-radius:50%; }
+
+/* CHAT */
+.chat-window {
+position:fixed; bottom:0; width:280px; height:360px;
+background:#020617; border:1px solid #1e293b;
+display:flex; flex-direction:column;
+}
+
+.chat-header {
+padding:8px; background:#1e293b;
+display:flex; justify-content:space-between;
+}
+
+.chat-messages { flex:1; overflow:auto; padding:8px; }
+
+.msg { padding:6px; margin:4px; border-radius:8px; max-width:70%; }
+.me { background:#38bdf8; color:black; margin-left:auto; }
+.other { background:#1e293b; }
+
+.chat-input {
+display:flex; padding:5px; gap:5px; background:#1e293b;
+}
+
+.chat-input input {
+flex:1; background:#020617; color:white; border:none; padding:5px;
+}
+
+.chat-input button {
+background:#38bdf8; border:none; padding:5px;
+}
+
+/* emoji */
+.emoji-box {
+position:absolute;
+bottom:50px;
+background:#1e293b;
+padding:10px;
+display:none;
+flex-wrap:wrap;
+}
+
+.emoji-box span {
+cursor:pointer;
+margin:3px;
+}
+
+/* alerta */
+.alerta {
+animation: glow 1s infinite;
+}
+
+@keyframes glow {
+0%{box-shadow:0 0 5px #38bdf8;}
+50%{box-shadow:0 0 20px #38bdf8;}
+100%{box-shadow:0 0 5px #38bdf8;}
+}
+</style>
+</head>
+
+<body>
+
+<!-- LOGIN -->
+<div id="login">
+
+<div class="logo">
+<div class="logo-icon">⚡</div>
+<div class="logo-text">zapchat</div>
+</div>
+
+<div class="login-box">
+<h3>Entrar</h3>
+<input id="email" placeholder="Email">
+<input id="senha" type="password" placeholder="Senha">
+<button onclick="login()">Entrar</button>
+<button onclick="register()">Criar conta</button>
+</div>
+
+</div>
+
+<!-- SIDEBAR -->
+<div id="sidebar">
+<h3>Contatos</h3>
+
+<div class="section">Online</div>
+<div id="online"></div>
+
+<div class="section">Offline</div>
+<div id="offline"></div>
+</div>
+
+<audio id="som" src="https://notificationsounds.com/storage/sounds/file-sounds-1150-pristine.mp3"></audio>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getFirestore, collection, addDoc, doc, setDoc, onSnapshot, getDocs, deleteDoc, query, orderBy, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getDatabase, ref, set, onValue, onDisconnect } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+/* CONFIG ORIGINAL (MANTIDO) */
+const firebaseConfig = {
+  apiKey: "AIzaSyBwMbsgqC7K8JGz4mf7f2EpwnTiwxTJY9o",
+  authDomain: "msn2026-347c7.firebaseapp.com",
+  projectId: "msn2026-347c7",
+  databaseURL: "https://msn2026-347c7-default-rtdb.firebaseio.com"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+const rtdb = getDatabase(app);
+
+let currentUser;
+let openChats = {};
+let usersCache = {};
+let statusListeners = {};
+let somLiberado = false;
+
+/* SOM */
+document.addEventListener("click", ()=>{
+if(!somLiberado){
+document.getElementById("som").play().catch(()=>{});
+somLiberado=true;
+}
+});
+
+/* LOGIN */
+window.login = async ()=>{
+await signInWithEmailAndPassword(auth,email.value,senha.value);
+};
+
+window.register = async ()=>{
+let user = await createUserWithEmailAndPassword(auth,email.value,senha.value);
+
+await setDoc(doc(db,"users",user.user.uid),{
+email:email.value,
+frase:"Hey! estou usando ZapChat ⚡"
+});
+};
+
+/* AUTH */
+onAuthStateChanged(auth, user=>{
+if(user){
+currentUser=user;
+
+document.getElementById("login").style.display="none";
+document.getElementById("sidebar").style.display="block";
+
+/* ONLINE REAL */
+const statusRef = ref(rtdb,'status/'+user.uid);
+set(statusRef,{online:true});
+onDisconnect(statusRef).set({online:false});
+
+listenUsers();
+listenMessages();
+}
+});
+
+/* RESTO DO CÓDIGO IGUAL (SEM ALTERAÇÃO) */
+
+function listenUsers(){
+onSnapshot(collection(db,"users"), snap=>{
+const onlineDiv = document.getElementById("online");
+const offlineDiv = document.getElementById("offline");
+
+onlineDiv.innerHTML="";
+offlineDiv.innerHTML="";
+
+snap.forEach(docSnap=>{
+let id = docSnap.id;
+let data = docSnap.data();
+
+if(id===currentUser.uid) return;
+
+usersCache[id]=data;
+
+if(statusListeners[id]) return;
+
+const statusRef = ref(rtdb,'status/'+id);
+
+statusListeners[id] = onValue(statusRef, s=>{
+let online = s.val()?.online;
+
+let old = document.getElementById("user-"+id);
+if(old) old.remove();
+
+let div=document.createElement("div");
+div.className="user";
+div.id="user-"+id;
+
+div.innerHTML=`
+<div class="avatar">👤</div>
+<div>
+<div class="user-name">${data.email}</div>
+<div class="user-sub">${data.frase || ""}</div>
+</div>
+<div class="status" style="background:${online?'lime':'gray'}"></div>
+`;
+
+div.onclick=()=>openChat(id,data.email);
+
+if(online){ onlineDiv.appendChild(div); }
+else{ offlineDiv.appendChild(div); }
+
+});
+});
+});
+}
+
+/* restante igual */
+function openChat(uid,nome){
+if(openChats[uid]) return;
+
+let chat=document.createElement("div");
+chat.className="chat-window";
+chat.style.left=(270+Object.keys(openChats).length*290)+"px";
+
+chat.innerHTML=`
+<div class="chat-header">
+<span>${nome}</span>
+<div>
+<span onclick="deleteChat('${uid}')">🗑️</span>
+<span onclick="closeChat('${uid}')">❌</span>
+</div>
+</div>
+
+<div class="chat-messages" id="msg-${uid}"></div>
+
+<div class="chat-input">
+<button onclick="toggleEmoji('${uid}')">😀</button>
+<input id="input-${uid}">
+<button onclick="sendMessage('${uid}')">➤</button>
+</div>
+
+<div class="emoji-box" id="emoji-${uid}">
+<span onclick="addEmoji('${uid}','😀')">😀</span>
+<span onclick="addEmoji('${uid}','😂')">😂</span>
+<span onclick="addEmoji('${uid}','😍')">😍</span>
+<span onclick="addEmoji('${uid}','🔥')">🔥</span>
+</div>
+`;
+
+document.body.appendChild(chat);
+openChats[uid]=chat;
+
+const q = query(collection(db,"messages"), orderBy("time"));
+
+onSnapshot(q,snap=>{
+let box=document.getElementById("msg-"+uid);
+if(!box) return;
+
+box.innerHTML="";
+
+snap.forEach(docSnap=>{
+let m=docSnap.data();
+
+if(
+(m.from===currentUser.uid && m.to===uid) ||
+(m.from===uid && m.to===currentUser.uid)
+){
+let div=document.createElement("div");
+div.className="msg "+(m.from===currentUser.uid?"me":"other");
+div.innerText=m.text;
+box.appendChild(div);
+}
+});
+});
+}
+
+function listenMessages(){
+const q = query(collection(db,"messages"), orderBy("time"));
+
+onSnapshot(q,snap=>{
+snap.docChanges().forEach(change=>{
+let m=change.doc.data();
+
+if(change.type==="added" && m.to===currentUser.uid){
+openChat(m.from,usersCache[m.from]?.email);
+}
+});
+});
+}
+
+window.sendMessage = async (uid)=>{
+let input=document.getElementById("input-"+uid);
+if(!input.value) return;
+
+await addDoc(collection(db,"messages"),{
+text:input.value,
+from:currentUser.uid,
+to:uid,
+time: serverTimestamp()
+});
+
+input.value="";
+};
+
+window.toggleEmoji = uid=>{
+let box=document.getElementById("emoji-"+uid);
+box.style.display=box.style.display==="flex"?"none":"flex";
+};
+
+window.addEmoji = (uid,e)=>{
+document.getElementById("input-"+uid).value+=e;
+};
+
+window.closeChat = uid=>{
+openChats[uid].remove();
+delete openChats[uid];
+};
+</script>
+
+</body>
+</html>
